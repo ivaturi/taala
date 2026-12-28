@@ -16,4 +16,4 @@ You can keep a tala without help, and say why it goes the way it does. Understan
 
 ## Later, in this order
 
-Quizzes (0.2), splitting a beat in three, five, seven or nine instead of four, songs that start after the first beat, and recognising a song's tala.
+Quizzes (0.3), splitting a beat in three, five, seven or nine instead of four, songs that start after the first beat, and recognising a song's tala.

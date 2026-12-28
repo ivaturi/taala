@@ -2,6 +2,12 @@
 
 A few lines per release: tried, learned, next.
 
+## Before 0.2
+
+- **Tried:** a panel on the tala with a choice of eight sounds for each hand move, by the names of the strokes.
+- **Learned:** it made no sense to someone who doesn't know the names. One line for each move, in plain words such as deep and ringing, did.
+- **Next:** practising with the drum, then quizzes (0.3).
+
 ## Before 0.1
 
 - **Tried:** a playable mock-up, with one large hand that lit up on every beat.

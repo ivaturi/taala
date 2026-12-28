@@ -1,6 +1,7 @@
 // Keeps the time: the sound, the silence, and whether you came back together with it. Draws nothing.
 //   Player.start(tala, on) / stop()    on.frame(place in beats, silent now?) on every frame, on.silence(), on.back(how you came back)
 //   Player.tap(event)    you clapped along
+//   Player.hear(role)    one sound by itself, to hear what you pick
 (function (root) {
   const mod = (a, b) => ((a % b) + b) % b;
   // Is this round silent? from: the round that the counting of rounds starts at.
@@ -15,24 +16,23 @@
   }
   if (typeof module === "object") return module.exports = { silent, judge };
 
-  let ctx, noise, tala, on, playing = false, speed = 1, quiet = false, splitting = false;
+  let ctx, tala, on, playing = false, speed = 1, quiet = false, splitting = false;
   let t0 = 0, next = 0, timer, from = 0, taps = [], judged = -1, hushed = false, awake = null, asked = 0;
   const sec = () => tala.sec / speed;
   const heard = () => ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);   // what reaches the ear now, not what is being sent
   const hushedAt = round => quiet && silent(tala, round, from);
 
-  const SOUNDS = { clap: [1300, 1.5, .09], up: [1900, 1.1, .08], finger: [3200, .45, .03], turn: [650, .5, .13], tick: [5200, .16, .02] };   // pitch, loudness, length
-  function sound(kind, t, first) {
-    const [hz, loud, len] = SOUNDS[kind], s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noise; f.type = "bandpass"; f.frequency.value = hz; f.Q.value = 1.1;
-    g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
-    s.connect(f).connect(g).connect(ctx.destination); s.start(t); s.stop(t + len + .02);
-    if (!first) return;
-    // The first beat of the round has a low thump under its clap.
-    const o = ctx.createOscillator(), h = ctx.createGain();
-    o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(95, t + .16);
-    h.gain.setValueAtTime(.55, t); h.gain.exponentialRampToValueAtTime(.001, t + .25);
-    o.connect(h).connect(ctx.destination); o.start(t); o.stop(t + .27);
+  // The mridangam stroke for a move, or for what comes between the moves
+  const buffers = {};
+  function sound(role, t) {
+    const name = Sounds.of(role), stroke = STROKES[name];
+    if (!buffers[name]) {
+      const raw = atob(stroke.pcm), b = buffers[name] = ctx.createBuffer(1, raw.length / 2, 44100), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = ((raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8) << 16 >> 16) / 32768;
+    }
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buffers[name]; g.gain.value = stroke.gain * Sounds.LEVEL[role];
+    s.connect(g).connect(ctx.destination); s.start(t);
   }
   // Sends the sounds of the next moment, a little ahead, so that a busy phone doesn't make them late.
   function schedule() {
@@ -42,7 +42,7 @@
       const t = Math.max(now, t0 + next * step), at = next / tala.split;
       if (hushedAt(Math.floor(at / tala.n))) continue;
       const m = tala.moves.find(m => m.at === mod(at, tala.n));
-      if (m) sound(m.k, t, m.at === 0); else if (splitting || tala.split === 1) sound("tick", t);
+      if (m || splitting || tala.split === 1) sound(Sounds.role(m), t);
     }
   }
   function frame() {
@@ -55,17 +55,16 @@
     hushed = hush;
     requestAnimationFrame(frame);
   }
+  function ready() {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";   // sounds on an iPhone in silent mode too
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx.resume();
+  }
   async function start(which, handlers) {
     stop();
     const mine = asked;
-    if (navigator.audioSession) navigator.audioSession.type = "playback";   // sounds on an iPhone in silent mode too
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      noise = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
-      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
     tala = which; on = handlers;
-    await ctx.resume();
+    await ready();
     if (mine !== asked) return;   // stopped, or started again, before the sound was ready
     t0 = ctx.currentTime + .25; next = 0; from = 0; judged = -1; hushed = false; taps = []; playing = true;
     timer = setInterval(schedule, 25); schedule(); requestAnimationFrame(frame);
@@ -78,6 +77,7 @@
   }
   root.Player = {
     start, stop,
+    async hear(role) { await ready(); sound(role, ctx.currentTime + .03); },
     get playing() { return playing; },
     get at() { return (heard() - t0) / sec(); },
     get speed() { return speed; },

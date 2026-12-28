@@ -61,7 +61,7 @@ await Promise.all(Object.keys(PHONES).map(async (name, i) => {
       await p.click("#split"); await look(id + " split"); if (/^(triputa4|dhruva9|misra)$/.test(id)) await shot(id + "-split"); await p.click("#split");
       await go("notes-" + id); await look("notes " + id); if (await p.evaluate(() => /undefined|null|NaN/.test(document.body.innerText))) wrong(name, "notes", id, "undefined"); if (/^(triputa4|matya3|misra)$/.test(id)) await shot("notes-" + id);
     }
-    for (const page of ["theory", "settings", "customize", "versions", "sources"]) { await go(page); await p.waitForTimeout(120); await look(page); await shot(page); }
+    for (const page of ["theory", "settings", "sounds", "customize", "versions", "sources"]) { await go(page); await p.waitForTimeout(120); await look(page); await shot(page); }
     await p.close();
   }
 }));

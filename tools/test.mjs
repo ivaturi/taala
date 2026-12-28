@@ -38,6 +38,13 @@ assert.equal(rounds(TALAS.eka3, 0), "xxxx--xx");
 const back = (...taps) => judge(adi, taps, 24, .85);
 assert.deepEqual([back(24.02), back(23.85), back(23.7), back(24.15), back(24.4), back(20), back(), back(3)], ["together", "a little early", "early", "a little late", "late", "missed", "no taps", "no taps"]);
 
+// Every hand move has a sound, and every sound its recording
+const STROKES = require("../js/strokes.js"), Sounds = require("../js/sounds.js");
+assert.deepEqual(Object.keys(STROKES).sort(), Object.keys(Sounds.WORDS).sort());
+for (const t of Object.values(TALAS)) for (const m of [...t.moves, undefined]) assert.ok(STROKES[Sounds.of(Sounds.role(m))] && Sounds.LEVEL[Sounds.role(m)], t.id);
+for (const [name, s] of Object.entries(STROKES)) assert.ok(s.gain > 0 && s.gain < 1 && Buffer.from(s.pcm, "base64").length > 10000, name);
+for (let i = 0; i < 6; i++) { Sounds.step("turn", 1); assert.equal(Sounds.usual, i === 5); }
+
 // One version everywhere
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), version = read("js/app.js").match(/VERSION = "(.+?)"/)[1];
 assert.deepEqual([...new Set(read("index.html").match(/\?v=[\d.]+/g))], [`?v=${version}`]);

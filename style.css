@@ -137,6 +137,13 @@ h1:not(.heading) { flex: none; font: 600 1.6rem/1.2 var(--title); }
 .cited p { margin: 0; line-height: 2; }
 .cited a { text-decoration: underline 1px var(--ghost); text-underline-offset: .3em; }
 
+/* The sounds, a line for each hand move */
+.move { display: flex; align-items: center; min-height: 52px; }
+.settings .move i { flex: none; --w: 26px; margin-right: .8rem; font: 600 1rem/1 var(--title); }
+.move > span { flex: 1; }
+.settings .move b { width: 4.6rem; text-align: center; font: 600 1.05rem var(--title); }
+.settings .move button { width: 44px; height: 44px; font: 500 1.5rem/1 var(--title); color: var(--accent); }
+
 /* For when /settings.css can't be loaded */
 .s-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .s-print { margin-top: .9rem; }

@@ -1,7 +1,7 @@
-// The pages: the list of talas, one tala to keep, its notes, the theory, settings, versions and sources.
+// The pages: the list of talas, one tala to keep, its notes, the theory, settings, sounds, versions and sources.
 (() => {
   const app = document.getElementById("app"), $ = id => document.getElementById(id);
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const { FROM, FAMILIES, JAATIS, TALAS, MEANS, SONGS, part, song } = Talas;
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const link = ([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
@@ -190,12 +190,33 @@
     app.innerHTML = `<div class="settings">${head()}<h1 class="heading">settings</h1>
       ${TaalaTheme.available ? `<div class="s-group">${setting("#customize", "customize", Looks.name(TaalaTheme))}</div>` : ""}
       <div class="s-group">${setting("/", "launchpad", "your other apps")}</div>
+      <div class="s-group">${setting("#sounds", "sounds", Sounds.usual ? "" : "your own")}</div>
       <div class="s-group">${setting("#versions", `taala ${VERSION}`, "release notes")}${setting("#sources", "sources")}</div></div>`;
   }
   function customize() {
     if (!TaalaTheme.available) return location.replace("#settings");
     app.innerHTML = `<div class="settings">${BACK}<h1 class="heading">customize</h1><div id="looks"></div></div>`;
     Looks.show($("looks"), TaalaTheme);
+  }
+  // One line for each hand move. An arrow changes its sound, and plays it.
+  function sounds() {
+    app.innerHTML = `<div class="settings">${BACK}<h1 class="heading">sounds</h1><div id="moves"></div>
+      <p class="s-hint">Each arrow plays the next sound for that hand move. In between is for a split beat, and for the beats of a chapu without a clap.</p>
+      <p class="s-hint">The drum only marks your hand. It isn't how a mridangam player would play the tala.</p></div>`;
+    const moves = $("moves"), draw = () => {
+      moves.innerHTML = Object.entries(Sounds.ROLES).map(([r, [name, k, n]]) => {
+        const arrow = (by, sign, which) => `<button type="button" data-role="${r}" data-by="${by}" aria-label="${name}: ${which}">${sign}</button>`;
+        return `<div class="move">${symbol(k, n)}<span>${name}</span>${arrow(-1, "‹", "the sound before")}<b>${Sounds.word(r)}</b>${arrow(1, "›", "the next sound")}</div>`;
+      }).join("") + (Sounds.usual ? "" : `<button class="s-row" type="button" data-reset="1"><span>back to the usual sounds</span></button>`);
+    };
+    draw();
+    moves.onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const { role, by } = b.dataset;
+      if (role) { Sounds.step(role, +by); Player.hear(role); } else Sounds.reset();
+      draw();
+      moves.querySelector(role ? `[data-role=${role}][data-by="${by}"]` : "button").focus({ preventScroll: true });
+    };
   }
   function sources() {
     const p = text => `<p class="s-print">${text}</p>`;
@@ -206,6 +227,7 @@
       ${p(`The meanings are those in the Sanskrit dictionaries on ${link(["Wisdom Library", "https://www.wisdomlib.org"])}. They say what a word means, not why a tala was given it. That chapu means slanting is from ${link(MEANS.chapu[1])} alone. For tisra, matya and ata, no sure source was found.`)}
       ${p(`Each song has two sources that agree on its tala, named in the notes of that tala. For Budham ashrayami, ${link(["Kavyavriksha", FROM.kavyavriksha[1]])} has khanda jhampa, where the two have misra.`)}
       ${p(`Taala isn't connected with any of its sources, and copies no notation or lyrics.`)}
+      ${p(`The drum is from the ${link(["Mridangam Stroke Dataset", "https://zenodo.org/records/4068196"])} by Akshay Anantapadmanabhan, Ashwin Bellur and Hema A. Murthy, ${link(["CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/"])}. The recordings are shortened, and made louder or softer. Which one goes with which hand move is Taala's own choice.`)}
       ${p(`The ${link(["code", "https://github.com/ivaturi/taala"])} is MIT licensed. The typefaces are ${link(["Lora", "/fonts/Lora-OFL.txt"])}, ${link(["Space Grotesk", "/fonts/SpaceGrotesk-OFL.txt"])} and ${link(["Inter", "fonts/Inter-OFL.txt"])} (SIL Open Font License).`)}
       ${p(`Nothing you do here is counted, or sent anywhere.`)}</div>`;
   }
@@ -234,7 +256,7 @@
     const back = onto; onto = "";
     if (Object.hasOwn(TALAS, id || "")) return kind === "tala" ? keep(id) : notes(id);
     if (hash === "theory") return theory(back);
-    ({ settings, customize, versions, sources }[hash] || home)();
+    ({ settings, customize, sounds, versions, sources }[hash] || home)();
   }
   addEventListener("hashchange", route);
   route();

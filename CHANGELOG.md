@@ -2,19 +2,26 @@
 
 Newest first. Each entry carries the summary that also goes in the GitHub Release.
 
-## 0.2.1 · Up to 200 bpm (2026-12-28)
+## 0.3.0 · Split the beat your way (2026-12-28)
 
 **What's new for you**
 
+- Split each beat into 1 to 9 parts, and change it while the tala plays.
+- Tap a part for its next sound, or make it silent. The first part stays your hand move.
+- The parts are softer than before, and have a volume of their own.
 - The speed goes up to 200 beats a minute, where it stopped at 127. The two chapus still go up to about 300 of their quicker beats.
 
 **What we're testing**
 
-- Can you still keep a tala, and carry it through the silence, at 200?
+- Is it a good partner to play an instrument with, and not only to learn with?
 
 **Known gaps**
 
-- The same as in 0.2.0.
+- The two chapus can't be split: their beats are quick already.
+- The parts are the same for every tala.
+- On a small phone, the line with the notes is hidden while the beat is split.
+- Quizzes move to 0.4.
+- Bluetooth headphones delay the sound, so a good tap may read as late.
 
 ## 0.2.0 · Mridangam sounds (2026-12-28)
 

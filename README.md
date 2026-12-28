@@ -15,7 +15,7 @@ Run locally: `python3 -m http.server` and open it in a browser. The themes and t
 
 - `js/talas.js`: the facts, each with its sources.
 - `js/player.js`: the sound, the silence, and whether you came back together.
-- `js/sounds.js`: which mridangam stroke each hand move has. `js/strokes.js`: the recordings.
+- `js/sounds.js`: which mridangam stroke each hand move has, and the parts of a split beat. `js/strokes.js`: the recordings.
 - `js/app.js`: the pages.
 - `js/theme.js`: the theme, the texture, the typeface and light or dark, the launchpad's or Taala's own.
 

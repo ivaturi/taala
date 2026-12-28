@@ -24,17 +24,17 @@ const check = ([top, bottom]) => {
   if (document.documentElement.scrollWidth > innerWidth) o.push("wider than the phone");
   if (box(app.querySelector(".top")).top < top) o.push("under the status bar");
   for (const e of app.querySelectorAll("*")) if (!e.closest("svg") && !e.closest(".speed") && e.offsetParent && (box(e).right > innerWidth + 1 || box(e).left < -1)) { o.push(name(e) + " spills sideways"); break; }
-  for (const b of app.querySelectorAll(".top :is(a, button), .fit > * :is(button, a):not(.list *)")) if (box(b).height < 43.5) o.push(name(b) + " is hard to tap");
+  for (const b of app.querySelectorAll(".top :is(a, button), .fit > * :is(button, a):not(.list *)")) if (b.offsetParent && box(b).height < 43.5) o.push(name(b) + " is hard to tap");
   if (!fit) return o;
   if (H > innerHeight) o.push("scrolls");
   const beat = fit.querySelector(".beats .sym"); if (beat && box(beat).width < 18) o.push(`symbols of ${box(beat).width} px`);
-  const kids = [...fit.children];
+  const shown = e => e.offsetHeight > 0, kids = [...fit.children].filter(shown);
   kids.forEach((e, i) => { if (i && box(e).top < box(kids[i - 1]).bottom - 1 && !e.matches(".sub")) o.push(`${name(kids[i - 1])} over ${name(e)}`); });
   if (box(kids.at(-1)).bottom > H - bottom + 1) o.push("past the bottom");
   for (const outer of fit.querySelectorAll("#pad, .list")) {
     const r = box(outer);
     for (const e of outer.querySelectorAll("*")) if (!e.closest("svg") && box(e).height && (box(e).top < r.top - 2 || box(e).bottom > r.bottom + 2)) { o.push(`${name(e)} leaves ${name(outer)}`); break; }
-    const inner = [...outer.children]; inner.forEach((e, i) => { if (i && box(e).top < box(inner[i - 1]).bottom - 1) o.push(`${name(inner[i - 1])} over ${name(e)}`); });
+    const inner = [...outer.children].filter(shown); inner.forEach((e, i) => { if (i && box(e).top < box(inner[i - 1]).bottom - 1) o.push(`${name(inner[i - 1])} over ${name(e)}`); });
   }
   return o;
 };
@@ -59,6 +59,8 @@ await Promise.all(Object.keys(PHONES).map(async (name, i) => {
     for (const id of ids) {
       await go("tala-" + id); await look(id); if (/^(triputa4|dhruva9|ata7|rupaka4|misra)$/.test(id)) await shot(id);
       await p.click("#split"); await look(id + " split"); if (/^(triputa4|dhruva9|misra)$/.test(id)) await shot(id + "-split"); await p.click("#split");
+      if (id === "misra" || id === "khanda") { await go("notes-" + id); await look("notes " + id); if (id === "misra") await shot("notes-misra"); continue; }
+      await p.evaluate(() => { Sounds.count = 9; }); await p.click("#split"); await look(id + " in nine"); if (/^(triputa4|dhruva9)$/.test(id)) await shot(id + "-nine"); await p.click("#split"); await p.evaluate(() => { Sounds.count = 4; });
       await go("notes-" + id); await look("notes " + id); if (await p.evaluate(() => /undefined|null|NaN/.test(document.body.innerText))) wrong(name, "notes", id, "undefined"); if (/^(triputa4|matya3|misra)$/.test(id)) await shot("notes-" + id);
     }
     for (const page of ["theory", "settings", "sounds", "customize", "versions", "sources"]) { await go(page); await p.waitForTimeout(120); await look(page); await shot(page); }

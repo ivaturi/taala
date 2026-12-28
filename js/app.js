@@ -1,7 +1,7 @@
 // The pages: the list of talas, one tala to keep, its notes, the theory, settings, sounds, versions and sources.
 (() => {
   const app = document.getElementById("app"), $ = id => document.getElementById(id);
-  const VERSION = "0.2.1";
+  const VERSION = "0.3.0";
   const { FROM, FAMILIES, JAATIS, TALAS, MEANS, SONGS, part, song } = Talas;
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const link = ([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
@@ -67,6 +67,7 @@
       <p class="sub"><span>${t.full ? `${t.full}, ${t.signs}` : t.sizes.join(" + ")}</span><a href="#notes-${id}">notes</a></p>
       ${id === "rupaka4" ? `<p class="sub"><a href="#tala-three">keep it in three, as is usual</a></p>` : ""}
       <button id="pad" type="button" aria-label="${esc(t.name)}: ${partsOf(t).flat().map(m => m.k === "finger" ? FINGERS[m.f] : SAYS[m.k]).join(", ")}. Tap along here."></button>
+      <div id="parts" hidden></div>
       <p id="say" aria-live="polite"></p>
       <label class="speed"><span>speed</span><input id="speed" type="range" min="50" max="${fastest}"><output id="bpm" for="speed"></output></label>
       <div class="keys"><button id="quiet" type="button" ${pressed(Player.quiet)}>go quiet</button><button id="play" class="go" type="button">play</button><button id="split" type="button" ${pressed(Player.splitting)}>${more}</button></div></div>`;
@@ -76,11 +77,11 @@
 
     // All on one line if it fits. Otherwise each part of the tala has a line of its own.
     function lay() {
-      const cut = Player.splitting ? `<div class="split${t.split > 1 ? "" : " whole"}" aria-hidden="true">${t.syllables.map(w => `<span>${w.split(" ").map(s => `<span>${s}<u></u></span>`).join("")}</span>`).join("")}</div>` : "";
+      const cut = Player.splitting && t.split === 1 ? `<div class="split${t.split > 1 ? "" : " whole"}" aria-hidden="true">${t.syllables.map(w => `<span>${w.split(" ").map(s => `<span>${s}<u></u></span>`).join("")}</span>`).join("")}</div>` : "";
       pad.innerHTML = `<div class="beats"></div>${legend(t)}${cut}`;
       const name = t.angas ? 17 : 0, rows = t.sizes.length, most = Math.max(...t.sizes), W = pad.clientWidth, one = (W - (rows - 1) * 14) / t.n, line = one >= 34;
       const size = () => {
-        const H = pad.clientHeight - [...pad.children].slice(1).reduce((h, e) => h + e.offsetHeight + parseFloat(getComputedStyle(e).marginTop), 0);
+        const H = pad.clientHeight - [...pad.children].slice(1).filter(e => e.offsetHeight).reduce((h, e) => h + e.offsetHeight + parseFloat(getComputedStyle(e).marginTop), 0);
         return Math.floor(line ? Math.min(one, 60, H - 8 - name) : Math.min(60, W / most, (H - (rows - 1) * 8) / rows - 6 - name));
       };
       let w = size();
@@ -90,7 +91,7 @@
       box.innerHTML = partsOf(t).map((p, i) => `<div>${p.map(m => symbol(m.k, m.f)).join("")}<u></u>${t.angas ? `<em>${t.angas[i]}</em>` : ""}</div>`).join("");
       beats.splice(0, beats.length, ...box.querySelectorAll(".sym")); beats[0].classList.add("first");
       lines.splice(0, lines.length, ...box.querySelectorAll("u"));
-      cuts.splice(0, cuts.length, ...pad.querySelectorAll(".split u"));
+      cuts.splice(0, cuts.length, ...(t.split > 1 ? $("parts") : pad).querySelectorAll("u"));
       draw(0, false, true);
     }
     // at: beats since the start. Brightness follows the line without a step, so that nothing flashes.
@@ -100,7 +101,7 @@
       beats.forEach((e, i) => { const x = q - i - .25, d = Math.min(Math.abs(x), Math.abs(x - t.n), Math.abs(x + t.n)); e.style.opacity = off ? 1 : 1 - .5 * Math.min(1, Math.max(0, d - .35) / .8); });
       const fill = (u, d) => { d = off ? 0 : Math.min(1, Math.max(0, d)); u.style.transform = `scaleX(${d})`; u.style.opacity = d === 1 ? .35 : 1; };
       let from = 0; lines.forEach((u, i) => { fill(u, (q - from) / t.sizes[i]); from += t.sizes[i]; });
-      const c = t.split > 1 ? q % 1 * t.split : q; cuts.forEach((u, i) => fill(u, c - i));
+      const c = t.split > 1 ? q % 1 * Sounds.count : q; cuts.forEach((u, i) => fill(u, c - i));
     }
     // Is this page still the one that is open?
     const here = () => pad.isConnected;
@@ -111,14 +112,35 @@
     pad.addEventListener("pointerdown", e => Player.tap(e));
     $("speed").oninput = e => { Player.speed = e.target.value / 100; speed(); };
     $("quiet").onclick = () => { Player.quiet = !Player.quiet; $("quiet").setAttribute("aria-pressed", Player.quiet); hint(); };
-    $("split").onclick = () => { Player.splitting = !Player.splitting; $("split").setAttribute("aria-pressed", Player.splitting); lay(); };
+    $("split").onclick = () => { Player.splitting = !Player.splitting; $("split").setAttribute("aria-pressed", Player.splitting); partsRow(); lay(); };
     $("play").onclick = async () => {
       if (Player.playing) return halt();
       $("play").textContent = "stop";
       await Player.start(t, { frame: draw, silence: () => say("Now you. Keep it going.", true), back: how => say(came(how), true) });
       if (here() && Player.playing) hint();
     };
-    speed(); lay(); hint();
+    // The parts of a beat, to change while it plays: how many there are, and a tap on one for its next sound
+    function partsRow() {
+      const box = $("parts"), n = Sounds.count, on = t.split > 1 && Player.splitting;
+      box.hidden = !on; app.querySelector(".keep").classList.toggle("splitting", on);
+      if (!on) return;
+      const names = n === 4 ? t.syllables[0].split(" ") : Array.from({ length: n }, (_, i) => i + 1);
+      box.innerHTML = `<div class="count"><button type="button" data-by="-1" aria-label="fewer parts" ${n === 1 ? "disabled" : ""}>−</button><span aria-live="polite"><b>${n}</b> ${n === 1 ? "part" : "parts"}</span><button type="button" data-by="1" aria-label="more parts" ${n === Sounds.MOST ? "disabled" : ""}>+</button><label class="speed"><span>volume</span><input id="volume" type="range" min="0" max="100" value="${Sounds.volume}"></label></div>
+        <div class="cells" style="--n: ${n > 5 ? Math.ceil(n / 2) : n}">${names.map((s, i) => i ? `<button type="button" data-part="${i}" class="${Sounds.part(i) ? "" : "none"}"><b>${s}</b>${Sounds.partWord(i)}<u></u></button>` : `<span><b>${s}</b>hand<u></u></span>`).join("")}</div>`;
+    }
+    $("parts").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const { by, part } = b.dataset;
+      if (by) Sounds.count += +by; else { Sounds.stepPart(+part); if (!Player.playing) Player.hearPart(+part); }
+      partsRow(); lay();
+      const again = $("parts").querySelector(by ? `[data-by="${by}"]:enabled` : `[data-part="${part}"]`);
+      if (again) again.focus({ preventScroll: true });
+      say(by ? "The first part is your hand. Tap another to change its sound." : `Part ${+part + 1} is ${Sounds.partWord(+part)}.`);
+    };
+    // It is heard as you slide, or on letting go when nothing plays
+    $("parts").addEventListener("input", e => { Sounds.volume = +e.target.value; });
+    $("parts").addEventListener("change", () => { const i = Array.from({ length: Sounds.count }, (_, i) => i).find(i => i && Sounds.part(i)); if (i && !Player.playing) Player.hearPart(i); });
+    partsRow(); speed(); lay(); hint();
   }
   let stopped = () => {}, resized = () => {};
   function halt() { Player.stop(); stopped(); }
@@ -203,7 +225,7 @@
   // One line for each hand move. An arrow changes its sound, and plays it.
   function sounds() {
     app.innerHTML = `<div class="settings">${BACK}<h1 class="heading">sounds</h1><div id="moves"></div>
-      <p class="s-hint">Each arrow plays the next sound for that hand move. In between is for a split beat, and for the beats of a chapu without a clap.</p>
+      <p class="s-hint">Each arrow plays the next sound for that hand move. In between is for the beats of a chapu without a clap. The parts of a split beat are on the page of each tala.</p>
       <p class="s-hint">The drum only marks your hand. It isn't how a mridangam player would play the tala.</p></div>`;
     const moves = $("moves"), draw = () => {
       moves.innerHTML = Object.entries(Sounds.ROLES).map(([r, [name, k, n]]) => {

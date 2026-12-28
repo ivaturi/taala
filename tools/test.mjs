@@ -45,6 +45,12 @@ for (const t of Object.values(TALAS)) for (const m of [...t.moves, undefined]) a
 for (const [name, s] of Object.entries(STROKES)) assert.ok(s.gain > 0 && s.gain < 1 && Buffer.from(s.pcm, "base64").length > 10000, name);
 for (let i = 0; i < 6; i++) { Sounds.step("turn", 1); assert.equal(Sounds.usual, i === 5); }
 
+// The parts of a beat: 1 to 9, softer than the hand moves to begin with, each with a stroke or silent
+assert.ok(Sounds.count === 4 && Sounds.partLevel < Math.min(...Object.values(Sounds.LEVEL)));
+Sounds.count = 12; assert.equal(Sounds.count, 9); Sounds.count = 0; assert.equal(Sounds.count, 1);
+const steps = Array.from({ length: 7 }, () => { Sounds.stepPart(1); return Sounds.part(1); });
+assert.deepEqual(new Set(steps), new Set([...Object.keys(STROKES), null])); assert.equal(Sounds.part(1), "tha");
+
 // One version everywhere
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), version = read("js/app.js").match(/VERSION = "(.+?)"/)[1];
 assert.deepEqual([...new Set(read("index.html").match(/\?v=[\d.]+/g))], [`?v=${version}`]);

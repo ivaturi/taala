@@ -2,6 +2,12 @@
 
 A few lines per release: tried, learned, next.
 
+## Before 0.3
+
+- **Tried:** the parts of a split beat, each with its own sound, changed while the tala plays.
+- **Learned:** they drowned the hand moves, so they start much softer, with a volume. Taala is also for playing along with, not only for learning.
+- **Next:** playing an instrument with it, then quizzes (0.4).
+
 ## Before 0.2
 
 - **Tried:** a panel on the tala with a choice of eight sounds for each hand move, by the names of the strokes.

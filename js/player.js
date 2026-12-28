@@ -1,7 +1,7 @@
 // Keeps the time: the sound, the silence, and whether you came back together with it. Draws nothing.
 //   Player.start(tala, on) / stop()    on.frame(place in beats, silent now?) on every frame, on.silence(), on.back(how you came back)
 //   Player.tap(event)    you clapped along
-//   Player.hear(role)    one sound by itself, to hear what you pick
+//   Player.hear(role), Player.hearPart(i)    one sound by itself, to hear what you pick
 (function (root) {
   const mod = (a, b) => ((a % b) + b) % b;
   // Is this round silent? from: the round that the counting of rounds starts at.
@@ -20,29 +20,33 @@
   let t0 = 0, next = 0, timer, from = 0, taps = [], judged = -1, hushed = false, awake = null, asked = 0;
   const sec = () => tala.sec / speed;
   const heard = () => ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);   // what reaches the ear now, not what is being sent
+  const parts = () => tala.split === 1 ? 1 : Sounds.count;   // how many parts a beat has. A chapu counts beats that are quick already.
+  let was = 1;
   const hushedAt = round => quiet && silent(tala, round, from);
 
   // The mridangam stroke for a move, or for what comes between the moves
   const buffers = {};
-  function sound(role, t) {
-    const name = Sounds.of(role), stroke = STROKES[name];
+  function sound(role, t, name = Sounds.of(role), level = Sounds.LEVEL[role]) {
+    const stroke = STROKES[name];
     if (!buffers[name]) {
       const raw = atob(stroke.pcm), b = buffers[name] = ctx.createBuffer(1, raw.length / 2, 44100), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = ((raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8) << 16 >> 16) / 32768;
     }
     const s = ctx.createBufferSource(), g = ctx.createGain();
-    s.buffer = buffers[name]; g.gain.value = stroke.gain * Sounds.LEVEL[role];
+    s.buffer = buffers[name]; g.gain.value = stroke.gain * level;
     s.connect(g).connect(ctx.destination); s.start(t);
   }
   // Sends the sounds of the next moment, a little ahead, so that a busy phone doesn't make them late.
   function schedule() {
-    const now = ctx.currentTime, step = sec() / tala.split;
+    const now = ctx.currentTime, split = parts(), step = sec() / split;
+    // Another split since the last sound: go on from the same place in the beat.
+    if (split !== was) { next = Math.floor((next - 1) / was * split + 1e-6) + 1; was = split; }
     next = Math.max(next, Math.ceil((now - t0) / step - .3));   // after a change of speed or a pause, never twice and never behind
     for (; t0 + next * step <= now + .12; next++) {
-      const t = Math.max(now, t0 + next * step), at = next / tala.split;
+      const t = Math.max(now, t0 + next * step), sub = next % split, at = (next - sub) / split;
       if (hushedAt(Math.floor(at / tala.n))) continue;
-      const m = tala.moves.find(m => m.at === mod(at, tala.n));
-      if (m || splitting || tala.split === 1) sound(Sounds.role(m), t);
+      const m = sub ? null : tala.moves.find(m => m.at === mod(at, tala.n));
+      if (m || tala.split === 1) sound(Sounds.role(m), t); else if (splitting && Sounds.part(sub)) sound("tick", t, Sounds.part(sub), Sounds.partLevel);
     }
   }
   function frame() {
@@ -66,7 +70,7 @@
     tala = which; on = handlers;
     await ready();
     if (mine !== asked) return;   // stopped, or started again, before the sound was ready
-    t0 = ctx.currentTime + .25; next = 0; from = 0; judged = -1; hushed = false; taps = []; playing = true;
+    t0 = ctx.currentTime + .25; next = 0; was = parts(); from = 0; judged = -1; hushed = false; taps = []; playing = true;
     timer = setInterval(schedule, 25); schedule(); requestAnimationFrame(frame);
     // Keep the screen on: you may be clapping on your knee, and not touching it.
     if (navigator.wakeLock) navigator.wakeLock.request("screen").then(lock => { if (mine === asked) awake = lock; else lock.release(); }, () => {});
@@ -77,12 +81,13 @@
   }
   root.Player = {
     start, stop,
+    async hearPart(i) { await ready(); if (Sounds.part(i)) sound("tick", ctx.currentTime + .03, Sounds.part(i), Sounds.partLevel); },
     async hear(role) { await ready(); sound(role, ctx.currentTime + .03); },
     get playing() { return playing; },
     get at() { return (heard() - t0) / sec(); },
     get speed() { return speed; },
     // The place in the round stays the same.
-    set speed(to) { if (playing) { const now = ctx.currentTime, at = (now - t0) / sec(); speed = to; t0 = now - at * sec(); next = Math.ceil(at * tala.split - .3); } else speed = to; },
+    set speed(to) { if (playing) { const now = ctx.currentTime, at = (now - t0) / sec(); speed = to; t0 = now - at * sec(); was = parts(); next = Math.ceil(at * was - .3); } else speed = to; },
     get quiet() { return quiet; },
     // Turned on while it plays: one more whole round, then the silence.
     set quiet(to) { quiet = to; if (playing) from = Math.floor((ctx.currentTime + .15 - t0) / sec() / tala.n) + 2 - tala.loud; },

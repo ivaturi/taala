@@ -117,6 +117,24 @@ h1:not(.heading) { flex: none; font: 600 1.6rem/1.2 var(--title); }
 #split { justify-self: end; }
 :is(#quiet, #split)[aria-pressed=true] { color: var(--ink); text-decoration: underline 2px var(--accent); text-underline-offset: .35em; }
 
+/* The parts of a beat, to change while it plays */
+#parts { flex: none; }
+#parts[hidden] { display: none; }
+.count { display: flex; align-items: center; font-size: .95rem; color: var(--soft); }
+.count .speed { flex: 1; gap: .6rem; margin-left: 1rem; }
+.count > span { width: 4.2rem; text-align: center; }
+.count button { width: 40px; height: 44px; font: 500 1.6rem/1 var(--title); color: var(--accent); }
+.count button:disabled { color: var(--ghost); cursor: default; }
+.count b { font: 600 1.25rem var(--title); color: var(--ink); }
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px 4px; }
+.cells > * { position: relative; display: grid; align-content: center; justify-items: center; height: 46px; padding-bottom: 5px; font-size: .8rem; line-height: 1.2; color: var(--ink); }
+.cells > span { color: var(--soft); }
+.cells .none { color: var(--soft); }
+.cells .none b { opacity: .45; }
+.cells b { font: 600 1.05rem/1.15 var(--title); }
+.cells > *::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 2px; background: var(--ghost); }
+.cells u { position: absolute; z-index: 1; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+
 /* To read: the theory, and the notes on a tala */
 .read { padding-bottom: 1.5rem; line-height: 1.55; color: var(--soft); }
 .read h1:not(.heading) { margin-top: .3rem; color: var(--ink); }
@@ -177,3 +195,6 @@ h1:not(.heading) { flex: none; font: 600 1.6rem/1.2 var(--title); }
   html { font-size: 118.75%; }
   #app { max-width: 30rem; padding-top: calc(1.2rem + env(safe-area-inset-top)); padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); }
 }
+/* With the beat split, the parts need the room */
+@media (max-height: 740px) { .splitting .legend { display: none; } }
+@media (max-height: 640px) { .splitting > .sub { display: none; } .splitting #say { min-height: 2.7em; font-size: .85rem; } .splitting .cells > * { height: 44px; } }

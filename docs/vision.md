@@ -2,7 +2,9 @@
 
 You can keep a tala without help, and say why it goes the way it does. Understanding comes first; recognising the tala of a song comes later.
 
-**What it isn't:** a metronome, a plain list of talas, or a drum course. Good Carnatic metronomes exist already. They keep the beat for you. Taala should teach you to keep it.
+**Two uses:** it teaches you to keep a tala, and it keeps one for you, as a metronome and a rhythm partner while you play an instrument.
+
+**What it isn't:** a plain list of talas, or a drum course.
 
 ## Principles
 
@@ -16,4 +18,4 @@ You can keep a tala without help, and say why it goes the way it does. Understan
 
 ## Later, in this order
 
-Quizzes (0.3), splitting a beat in three, five, seven or nine instead of four, songs that start after the first beat, and recognising a song's tala.
+Quizzes (0.4), songs that start after the first beat, and recognising a song's tala.

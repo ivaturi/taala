@@ -1,7 +1,8 @@
 // The mridangam stroke for each hand move, which you can change in settings. Kept on this device.
 //   Sounds.of(role)         the stroke for a move
-//   Sounds.role(move)       the role of a move: the first beat of a round has its own, and so does what comes between the moves
+//   Sounds.role(move)       the role of a move: the first beat of a round has its own, and so do the beats of a chapu without a move
 //   Sounds.step(role, by)   the next stroke, or the one before
+//   Sounds.count, .volume, .part(i), .stepPart(i)   the parts of a split beat: how many, how loud, and the stroke of each
 (function (root) {
   const KEY = "taala.sounds.v1";
   // For each role: its name, and its symbol as on a tala
@@ -15,7 +16,20 @@
   let own = { ...USUAL };
   try { const kept = JSON.parse(localStorage.getItem(KEY)) || {}; for (const r in ROLES) if (ALL.includes(kept[r])) own[r] = kept[r]; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(own)); } catch (e) {} };   // without it, the choice lasts until the page is closed
+  // How many parts a beat has, and the sound of each. The first falls on the hand move, and keeps the sound of that.
+  const SPLIT = "taala.split.v1", MOST = 9, PARTS = [...ALL, "silent"];
+  let count = 4, volume = 35, parts = Array(MOST).fill("tha");
+  try { const kept = JSON.parse(localStorage.getItem(SPLIT)) || {}; if (kept.count >= 1 && kept.count <= MOST) count = Math.round(kept.count); if (kept.volume >= 0 && kept.volume <= 100) volume = kept.volume; (kept.parts || []).slice(0, MOST).forEach((p, i) => { if (PARTS.includes(p)) parts[i] = p; }); } catch (e) {}
+  const keep = () => { try { localStorage.setItem(SPLIT, JSON.stringify({ count, volume, parts })); } catch (e) {} };
   const Sounds = {
+    MOST,
+    get count() { return count; }, set count(to) { count = Math.min(MOST, Math.max(1, to)); keep(); },
+    // How loud the parts are, beside the hand moves: 0 to 100, softer than the fingers until about 85
+    get volume() { return volume; }, set volume(to) { volume = to; keep(); },
+    get partLevel() { return .5 * (volume / 100) ** 2; },
+    part: i => parts[i] === "silent" ? null : parts[i],
+    partWord: i => WORDS[parts[i]] || "silent",
+    stepPart(i) { parts[i] = PARTS[(PARTS.indexOf(parts[i]) + 1) % PARTS.length]; keep(); },
     ROLES, WORDS, USUAL, LEVEL,
     of: role => own[role],
     word: role => WORDS[own[role]],

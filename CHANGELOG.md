@@ -2,6 +2,20 @@
 
 Newest first. Each entry carries the summary that also goes in the GitHub Release.
 
+## 0.2.1 · Up to 200 bpm (2026-12-28)
+
+**What's new for you**
+
+- The speed goes up to 200 beats a minute, where it stopped at 127. The two chapus still go up to about 300 of their quicker beats.
+
+**What we're testing**
+
+- Can you still keep a tala, and carry it through the silence, at 200?
+
+**Known gaps**
+
+- The same as in 0.2.0.
+
 ## 0.2.0 · Mridangam sounds (2026-12-28)
 
 **What's new for you**

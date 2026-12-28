@@ -1,7 +1,7 @@
 // The pages: the list of talas, one tala to keep, its notes, the theory, settings, sounds, versions and sources.
 (() => {
   const app = document.getElementById("app"), $ = id => document.getElementById(id);
-  const VERSION = "0.2.0";
+  const VERSION = "0.2.1";
   const { FROM, FAMILIES, JAATIS, TALAS, MEANS, SONGS, part, song } = Talas;
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const link = ([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
@@ -57,16 +57,18 @@
   const CAME = { together: "You came back together.", missed: "Not on the first beat this time. Listen for it, then try again.", "no taps": "Were you there with it? Tap along to see how close." };
   const came = how => CAME[how] || `You came back ${how}. You ${how.endsWith("early") ? "ran ahead" : "fell behind"} in the silence.`;
 
+  // fastest: the top of the speed, in percent of the usual one. 200 beats a minute, but the chapus count quicker beats and go up to about 300.
   function keep(id) {
-    const t = TALAS[id], more = t.split > 1 ? "split the beat" : "syllables";
+    const t = TALAS[id], fastest = t.split > 1 ? Math.floor(200 * t.sec / .6) : 180, more = t.split > 1 ? "split the beat" : "syllables";
     key = t.of || id;
+    if (Player.speed > fastest / 100) Player.speed = fastest / 100;   // a speed set on another tala may be too quick for this one
     app.innerHTML = `<div class="keep fit">${head()}
       <h1>${t.name}</h1>
       <p class="sub"><span>${t.full ? `${t.full}, ${t.signs}` : t.sizes.join(" + ")}</span><a href="#notes-${id}">notes</a></p>
       ${id === "rupaka4" ? `<p class="sub"><a href="#tala-three">keep it in three, as is usual</a></p>` : ""}
       <button id="pad" type="button" aria-label="${esc(t.name)}: ${partsOf(t).flat().map(m => m.k === "finger" ? FINGERS[m.f] : SAYS[m.k]).join(", ")}. Tap along here."></button>
       <p id="say" aria-live="polite"></p>
-      <label class="speed"><span>speed</span><input id="speed" type="range" min="50" max="180"><output id="bpm" for="speed"></output></label>
+      <label class="speed"><span>speed</span><input id="speed" type="range" min="50" max="${fastest}"><output id="bpm" for="speed"></output></label>
       <div class="keys"><button id="quiet" type="button" ${pressed(Player.quiet)}>go quiet</button><button id="play" class="go" type="button">play</button><button id="split" type="button" ${pressed(Player.splitting)}>${more}</button></div></div>`;
     const pad = $("pad"), beats = [], lines = [], cuts = [];
     const say = (text, strong = false) => { $("say").textContent = text; $("say").classList.toggle("now", strong); };
